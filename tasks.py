@@ -1,4 +1,4 @@
-import sqlite3,json,pandas as pd
+import sqlite3,json,csv
 db=sqlite3.connect('output/retail.db')
 rows=[]
 def add(source,q,unit,sql,note):
@@ -42,7 +42,12 @@ select count(distinct buyer) from f join orders using(buyer) where substr(d,1,7)
 select case when x.v>y.v and x.l<=y.l then 1 when x.v<y.v then -1 else 0 end from t x,t y where x.month='{m}' and y.month='{prev}'""",'A sales increase alone cannot trigger expansion under this hypothetical policy.')
 assert len({r['question'] for r in rows})==100
 json.dump(rows,open('output/key.json','w'),ensure_ascii=False,indent=2)
-df=pd.DataFrame(rows)
-df.drop(columns=['answer','sql','note']).to_csv('output/questions.csv',index=False)
-df[['id']].assign(answer='').to_csv('output/submission.csv',index=False)
+with open('output/questions.csv','w',encoding='utf-8',newline='') as f:
+    writer=csv.DictWriter(f,fieldnames=['id','family','level','source','question','unit'],extrasaction='ignore')
+    writer.writeheader()
+    writer.writerows(rows)
+with open('output/submission.csv','w',encoding='utf-8',newline='') as f:
+    writer=csv.writer(f)
+    writer.writerow(['id','answer'])
+    writer.writerows((r['id'],'') for r in rows)
 open('output/reference.sql','w').write('\n\n'.join('-- '+r['id']+' '+r['question']+'\n'+r['sql']+';' for r in rows))

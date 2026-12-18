@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --no-audit --no-fund",
+  "buildCommand": "npm run build && python3 build_public.py && npm test",
+  "outputDirectory": "web"
+}
