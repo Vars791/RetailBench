@@ -3,3 +3,11 @@ output/
 dist/
 node_modules/
 vendor/sql-asm.js
+*.sqlite
+.env
+web/lib/
+web/world.json
+web/licenses.txt
+web/sample.csv
+web/lab.html
+web/RetailBench-Demo.zip
