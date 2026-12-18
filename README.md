@@ -1,10 +1,56 @@
-# RetailBench 5.0 · Akula Varshith
+# RetailBench 6.0 · Akula Varshith
 
 [Open the studio](https://retailbench-varshith.ardentowl16384.chatgpt.site) · [Original 100-task SQL lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/lab.html)
 
 Use the synthetic sample or import a trusted CSV, XLSX first sheet or JSON array. Ask “Average Sales by Country”, inspect the SQL and pin the result. Benchmarks regenerates a checked answer key. Store planner compares pricing assumptions, supply needs and basket associations. The customer page includes an illustrative 36-month value calculation and real Tree SHAP explanations for a fixed model trained on simulated sales.
 
-## What's new in 5.0
+## RetailBench 6.0 walkthrough
+
+[SQL trials](https://retailbench-varshith.ardentowl16384.chatgpt.site/#sql-trials) · [Forecast lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/#forecast-lab) · [Decision lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/#decision-lab)
+
+### A two-minute demonstration
+
+Open SQL trials. Two sets of example queries run against the same 72 small databases. Change the scoring view from Exact value to Decision. Filter for B regresses and choose the seventh square in Late arrivals. The target is 100 units. A includes 14 units logged on January 31. B uses a strict date cutoff and reports only 86. The business rule calls for an extra shift at 100, so dropping that date changes the staffing recommendation. In Edit this pair, replace the strict comparison in B with an inclusive one. Run the suite again and inspect what changed.
+
+The built-in comparison uses seed 791 and two scripted SQL sets. These are reproducible test results for this example. They are separate from any language model runs.
+
+| Measure | A, starter | B, partial fix | B gains | B regressions |
+| --- | ---: | ---: | ---: | ---: |
+| Numeric result | 24/72 | 45/72 | 24 | 3 |
+| Business decision | 46/72 | 53/72 | 21 | 14 |
+
+The net gain of seven correct actions hides 14 newly incorrect actions. Check both directions before recommending an update.
+
+### Run your own SQL evaluation
+
+1. Download the brief. It includes six questions, column names, and an empty answers object. Save the filled answers object as JSON, with one SQL string per key. Use only SQL you trust. Each statement must be a single SQLite SELECT or WITH query on the table named data. It must return one numeric cell. Use at most 4,000 characters per answer.
+2. In Configure SQL, edit the six queries in each set or load two JSON files. Save both sets before leaving the page. Choose a new seed after fixing your queries to test fresh row values. Every run includes six families, four conditions per family and three examples per condition. The generator is open and examples share templates. Keep seed choice independent of any claimed evaluation.
+3. Inspect the result grid. Green checks indicate shared passes, plus signs indicate gains, minus signs indicate regressions and crosses indicate shared failures. The selector filters the grid. The CSV and JSON always cover the entire run.
+4. Download Replay JSON. It includes the generator version, seed, both SQL sets, synthetic rows and individual outcomes. Loading the file restores the seed and SQL. Run recomputes the results. The browser and command line limit comparisons to 20 seconds. SQL runs locally. Keep confidential queries out of shared exports.
+
+Rows are generated from numeric seeds 1 through 2147483646. The expected value comes from JavaScript and is checked against reference SQLite before candidate scoring. The numeric tolerance is absolute 0.000001. The decision compares the raw result with an inclusive minimum. Near the threshold a close numeric answer can still be on the wrong side. Errors, nonnumeric results and extra output rows or columns fail both checks. An open suite and repeated cases cannot establish general model performance.
+
+### Reproduce the results from the command line
+
+Use Node 22 or later in the folder containing package.json. Install dependencies with npm ci. For a fresh Git checkout, prepare the sample with the rebuild instructions below before running npm test. The packaged studio already includes the demo sample.
+
+    npm test
+    node score-pairs.cjs > demo.json
+    node score-pairs.cjs demo.json > replayed.json
+    node score-pairs.cjs 1459 set-a.json set-b.json > comparison.json
+
+The CLI runs the same SQL and row evaluator as the dashboard. Given the same inputs, the CLI reproduces the same cases and outcomes for deterministic queries. Comparisons across the eight fixed seeds in the tests exercise 576 generated references. These are software checks, separate from measured performance on the example pair.
+
+### Forecast lab
+
+Pick Sales, Units or another additive measure and optionally a country. The calendar ends on the last valid observation for that selection. The tool requires at least 70 days of span and uses up to 210 days. It inserts zero for each day with no eligible records and displays a warning. Check missing uploads and closures before relying on an estimate. The next seven days refer to the end of the selected series.
+
+The three methods repeat last week or use the mean or median of the previous four observations of the same weekday. Each forecast is made a week at a time. After 28 or more days of history, the earlier complete weeks determine which method has the smallest mean absolute error. The last quarter of forecast weeks, rounded down with a minimum of two, is reserved for testing. The method remains fixed during that test. The history rolls forward after each week. Earlier absolute errors determine a descriptive daily band. The final test reports actual coverage, error, weighted absolute percentage error and bias. Repeatedly tuning methods after looking at this period would require a new test period.
+
+Press Ctrl K or use Find a page to jump between tools.
+
+
+## Decision and sales tools from 5.0
 
 **Decision lab** tests whether the same query works when the data changes. Pick an action for sample B. Run the starter SQL on all three samples, inspect the differences, edit the query and rerun. A case is solved when the decision is right and all three queries return a single numeric value within 0.000001 of the independently calculated answer. The lab covers order averages, reserved stock, refunds, late reporting, weighted conversion and duplicate or missing buyers. The six cases use 18 hand-authored synthetic tables. They are open practice examples with visible solutions. They do not measure the accuracy of an AI model. The latest successful execution, choices and solution views are saved locally. Download evidence for a CSV record. Reset clears practice progress.
 

@@ -57,9 +57,3 @@ const Drivers=(()=>{
  return {render,apply,list,download};
 })();
 views['Sales drivers']=Drivers.render;
-const baseOverview=views.Overview;
-views.Overview=()=>{
- baseOverview();
- el('app').insertAdjacentHTML('afterbegin',`<section class="rb-feature"><div><small>RETAILBENCH 5.0 &nbsp; / &nbsp; DECISION LAB</small><h2>Would you trust a query that passed once?</h2><p>Test six retail decisions against changing data. ${Lab.score()} of 6 solved.</p></div>
- <div class="actions">${btn('Start practice →',"go('Decision lab')")}${btn('Explore sales drivers',"go('Sales drivers')")}</div></section>`);
-};

@@ -16,12 +16,12 @@ async function sample(){
  try{
  notice('Loading local tables…');const r=await fetch('sample.csv');if(!r.ok)throw Error('Could not open sample.');
  await loadData(csv(await r.text()),privateMode?'UK retail · Q1 2011':'Synthetic retail · 2025',privateMode?'GBP · positive purchases':'USD · simulated');
- go('Overview')
+ go(generation===1?Studio6.route():'Overview')
  }catch(e){notice(e.message,true)}
 }
 (async()=>{
  document.body.className=localStorage.getItem('rbTheme')==='dark'?'dark':'';el('theme').textContent=document.body.className?'Light mode':'Dark mode';
- el('nav').innerHTML=pages.map((p,i)=>'<button onclick="go(\''+p+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+p+'</button>').join('');
+ Studio6.start();
  try{const cfg=await fetch('edition.json').then(r=>r.json());privateMode=cfg.private;
  if(privateMode)modelStats=await fetch('audit.json').then(r=>r.json());
  SQL=await initSqlJs();await sample();

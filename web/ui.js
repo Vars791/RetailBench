@@ -18,8 +18,9 @@ function notice(s='',err=false){el('notice').textContent=s;el('notice').classNam
 function theme(){document.body.classList.toggle('dark');el('theme').textContent=document.body.classList.contains('dark')?'Light mode':'Dark mode';localStorage.setItem('rbTheme',document.body.className)}
 function go(page){
  if(!S)return;
- current=page;activeRun++;notice();el('app').replaceChildren();el('actions').replaceChildren();el('crumb').textContent=privateMode?'Private workspace  /  05':'Analytics studio  /  05';el('title').textContent=page;
- [...el('nav').children].forEach((b,i)=>b.classList.toggle('active',pages[i]===page));window.scrollTo(0,0);
+ if(current==='SQL trials')TrialUI.cancel();
+ current=page;activeRun++;notice();el('app').replaceChildren();el('actions').replaceChildren();el('crumb').textContent=privateMode?'Private workspace  /  06':'Analytics studio  /  06';el('title').textContent=page;
+ Studio6.active(page);window.scrollTo(0,0);
  try{views[page]()}catch(e){notice(e.message,true)}
 }
 function safe(fn){try{return fn()}catch(e){notice(e.message,true)}}
