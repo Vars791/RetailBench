@@ -17,52 +17,72 @@ const views={};
 function notice(s='',err=false){el('notice').textContent=s;el('notice').className=err?'error':''}
 function theme(){document.body.classList.toggle('dark');el('theme').textContent=document.body.classList.contains('dark')?'Light mode':'Dark mode';localStorage.setItem('rbTheme',document.body.className)}
 function go(page){
- if(!S)return;
+ if(!S&&!['Import','SQL trials'].includes(page))return sample(page);
+ if(!S)el('source').textContent=page==='Import'?'Ready for your data':'Synthetic SQL trials';
+ if(current==='Import')Intake.reset();
  if(current==='SQL trials')TrialUI.cancel();
  current=page;activeRun++;notice();el('app').replaceChildren();el('actions').replaceChildren();el('crumb').textContent=privateMode?'Private workspace  /  06':'Analytics studio  /  06';el('title').textContent=page;
  Studio6.active(page);window.scrollTo(0,0);
- try{views[page]()}catch(e){notice(e.message,true)}
+ const token=activeRun,needs=pageResources(page);
+ const run=()=>{if(token===activeRun)try{views[page]()}catch(e){notice(e.message,true)}};
+ if(!needs.length)return run();
+ el('app').innerHTML='<section role="status">Loading analysis tools…</section>';
+ return Promise.all(needs).then(run).catch(e=>{if(token===activeRun){el('app').replaceChildren();notice(e.message,true)}})
 }
 function safe(fn){try{return fn()}catch(e){notice(e.message,true)}}
-function sliceTime(){
- if(!timeCol||!measure)return [];
- const m=new Map();
- for(let row of data){let d=String(row[timeCol]||'').slice(0,10);if(!Core.number(row[measure])&&Core.number(row[measure])!==0||d.length<10)continue;
- m.set(d,(m.get(d)||0)+Number(row[measure]))}
- return [...m].sort(([a],[b])=>a.localeCompare(b))
+let overviewCache;
+function overviewStats(){
+ if(overviewCache?.s===S&&overviewCache.measure===measure&&overviewCache.dimension===dimension&&overviewCache.timeCol===timeCol)return overviewCache;
+ const values=new Map(),groups=new Map();
+ const m=colNames().indexOf(measure),d=colNames().indexOf(dimension),t=colNames().indexOf(timeCol);
+ let total=m===-1?S.rows.length:0;
+ if(m>=0)for(const row of S.rows){
+  const v=row[m];if(v==null)continue;
+  total+=v;
+  if(d>=0)groups.set(row[d],(groups.get(row[d])??0)+v);
+  if(t>=0&&row[t]!=null){
+   const date=row[t].slice(0,10);
+   values.set(date,(values.get(date)??0)+v);
+  }
+ }
+ const dates=[...values].sort(([a],[b])=>a.localeCompare(b));
+ const sorted=[...groups].sort(([a,x],[b,y])=>y-x||(a===b?0:a==null?-1:b==null?1:a<b?-1:1));
+ let change=null;
+ if(dates.length>=14){
+  const last=dates.slice(-14),indices=new Map(last.map(([day],i)=>[day,i<7?0:1]));
+  const tot=[0,0],movements=new Map();
+  for(const row of S.rows){
+   const i=indices.get(row[t]?.slice(0,10));if(i===undefined)continue;
+   const k=d<0?'All':row[d],v=row[m]??0;
+   if(!movements.has(k))movements.set(k,[0,0]);
+   movements.get(k)[i]+=v;tot[i]+=v;
+  }
+  const deltas=[...movements].map(([k,[a,b]])=>[k,b-a]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  change={tot,deltas,diff:tot[1]-tot[0],range:[0,7].map(i=>last[i][0]+' – '+last[i+6][0]).join(' vs ')};
+ }
+ return overviewCache={s:S,measure,dimension,timeCol,dates,sorted,total,change};
 }
+function sliceTime(){return overviewStats().dates}
+function topGroups(){return overviewStats().sorted}
+function changes(){return overviewStats().change}
 function plot(a){
  if(!a.length)return '<p>No date series available.</p>';
  const series=a.slice(-365),v=series.map(x=>x[1]),high=Math.max(...v),low=Math.min(0,...v),range=high-low||1;
  let path=series.map((r,i)=>[65+610*i/Math.max(1,series.length-1),218-(r[1]-low)/range*188]);
  return '<svg viewBox="0 0 700 259" class="chart" role="img" aria-label="Daily totals, most recent 365 observed days"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--bar)" stop-opacity=".36"/><stop offset="1" stop-color="var(--bar)" stop-opacity=".02"/></linearGradient></defs>'+[0,1,2,3,4].map(i=>'<path d="M65 '+(30+i*47)+'h610" stroke="var(--edge)" stroke-dasharray="4 4"/><text x="55" y="'+(35+i*47)+'" text-anchor="end" font-size="13" fill="var(--dim)">'+compact(high-i*range/4)+'</text>').join('')+'<path d="M'+path.join(' L')+' L'+path.at(-1)[0]+' 218 L65 218Z" fill="url(#fade)"/><path d="M'+path.join(' L')+'" stroke="var(--bar)" stroke-width="2.6" fill="none"/>'+path.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="var(--bar)" opacity=".15"><title>'+esc(series[i][0])+' · '+fmt(v[i])+'</title></circle>').join('')+[...new Set([0,Math.floor(series.length/2),series.length-1])].map(i=>'<text x="'+path[i][0]+'" y="249" font-size="13" fill="var(--dim)" text-anchor="'+(i===0?'start':i===series.length-1?'end':'middle')+'">'+esc(series[i][0])+'</text>').join('')+'</svg>'
 }
-function topGroups(){
- return dimension&&measure?S.run({op:'sum',column:measure,by:dimension}).values.filter(r=>r[1]!=null):[]
-}
-function changes(){
- const dates=sliceTime().map(r=>r[0]);
- if(dates.length<14)return null;
- const ends=[dates.slice(-14,-7),dates.slice(-7)],tot=[0,0],m=new Map();
- for(let r of data){
- const d=String(r[timeCol]).slice(0,10),i=ends.findIndex(a=>a.includes(d));if(i<0)continue;
- const k=dimension?r[dimension]:'All',v=Core.number(r[measure])||0;
- if(!m.has(k))m.set(k,[0,0]);m.get(k)[i]+=v;tot[i]+=v}
- let deltas=[...m].map(([k,[a,b]])=>[k,b-a]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
- return {tot,deltas,diff:tot[1]-tot[0],range:ends.map(a=>a[0]+' – '+a.at(-1)).join(' vs ')}
-}
 function summary(){
  let c=changes(),top=topGroups()[0];
  return (c?'Over the latest seven observed dates, '+measure+' changed by '+fmt(c.diff)+' versus the previous seven. '+c.deltas[0][0]+' had the largest absolute contribution ('+fmt(c.deltas[0][1])+'). ':'')+(top?'The largest '+measure+' total was '+fmt(top[1])+' for '+top[0]+'. ':'')+'Repeated rows · '+S.duplicate+'.'
 }
 views.Overview=()=>{
- const a=sliceTime(),vals=measure?data.map(r=>Core.number(r[measure])).filter(x=>x!=null):[],group=topGroups(),c=changes(),missing=Core.sum(S.cols.map(x=>x.missing)),complete=1-missing/data.length/S.cols.length;
+ const a=sliceTime(),group=topGroups(),c=changes(),missing=Core.sum(S.cols.map(x=>x.missing)),complete=1-missing/data.length/S.cols.length;
  el('title').textContent='Performance overview';
  el('actions').innerHTML='<select id="pickMeasure" aria-label="Measure" onchange="measure=this.value;go(current)">'+opts(numeric(),measure)+'</select><select aria-label="Group" onchange="dimension=this.value;go(current)">'+opts(dims(),dimension)+'</select>';
- el('app').innerHTML='<div class="tiles">'+tile('Total '+(measure||'rows'),measure?compact(Core.sum(vals)):fmt(data.length),currency||'Dataset units')+tile('Records',fmt(data.length),S.cols.length+' columns')+tile('Complete cells',pct(complete),fmt(missing)+' blanks')+tile('Benchmark tasks',jobs.length,'SQL + row checks')+'</div><div class="cols"><section><div class="row"><h2>'+esc(measure||'Data')+' over time</h2><span class="tag">'+(timeCol?'Daily totals':'Snapshot')+'</span></div>'+plot(a)+'<div class="hint">'+(c?esc(c.range)+' · latest two windows of 7 observed dates':'Choose data with ISO dates to see a trend.')+'</div></section><section><div class="row"><h2>Totals by '+esc(dimension||'group')+'</h2><span class="tag">'+esc(measure)+'</span></div><div class="pad">'+(group.length?bars(group.slice(0,6),compact):'Select a numeric measure and a category.')+'</div></section></div><div class="two"><section class="lead"><span class="tag">Executive brief</span><h2>'+esc(c?(c.diff>=0?'Growth':'Decline')+' of '+fmt(Math.abs(c.diff)):'Dataset review')+'</h2><p>'+esc(summary())+'</p>'+btn('Ask a question →',"go('Ask data')")+'</section><section><h2>Change by '+esc(dimension||'group')+'</h2><p>Contributions to the change in totals. This breakdown cannot establish cause.</p>'+(c?bars(c.deltas.slice(0,4)):'Use at least 14 distinct dates.')+'</section></div><div class="two">'+pin.map((x,i)=>'<section><div class="row"><h2>'+esc(x.q)+'</h2>'+btn('Remove','pin.splice('+i+',1);go(current)')+'</div>'+displayResult(x.p)+'</section>').join('')+'</div><section><div class="row"><h2>Data preview</h2>'+btn('Pin an analysis',"go('Ask data')")+'</div>'+table(colNames(),S.rows.slice(0,8))+'</section>'
+ el('app').innerHTML='<div class="tiles">'+tile('Total '+(measure||'rows'),measure?compact(overviewStats().total):fmt(data.length),currency||'Dataset units')+tile('Records',fmt(data.length),S.cols.length+' columns')+tile('Complete cells',pct(complete),fmt(missing)+' blanks')+tile('Benchmark tasks',jobs.length,'Checked on demand')+'</div><div class="cols"><section><div class="row"><h2>'+esc(measure||'Data')+' over time</h2><span class="tag">'+(timeCol?'Daily totals':'Snapshot')+'</span></div>'+plot(a)+'<div class="hint">'+(c?esc(c.range)+' · latest two windows of 7 observed dates':'Choose data with ISO dates to see a trend.')+'</div></section><section><div class="row"><h2>Totals by '+esc(dimension||'group')+'</h2><span class="tag">'+esc(measure)+'</span></div><div class="pad">'+(group.length?bars(group.slice(0,6),compact):'Select a numeric measure and a category.')+'</div></section></div><div class="two"><section class="lead"><span class="tag">Executive brief</span><h2>'+esc(c?(c.diff>=0?'Growth':'Decline')+' of '+fmt(Math.abs(c.diff)):'Dataset review')+'</h2><p>'+esc(summary())+'</p>'+btn('Ask a question →',"go('Ask data')")+'</section><section><h2>Change by '+esc(dimension||'group')+'</h2><p>Contributions to the change in totals. This breakdown cannot establish cause.</p>'+(c?bars(c.deltas.slice(0,4)):'Use at least 14 distinct dates.')+'</section></div><div class="two">'+pin.map((x,i)=>'<section><div class="row"><h2>'+esc(x.q)+'</h2>'+btn('Remove','pin.splice('+i+',1);go(current)')+'</div>'+displayResult(x.p)+'</section>').join('')+'</div><section><div class="row"><h2>Data preview</h2>'+btn('Pin an analysis',"go('Ask data')")+'</div>'+table(colNames(),S.rows.slice(0,8))+'</section>'
 };
 function displayResult(p){
- let r=S.run(p);return (p.by?bars(r.values.filter(x=>x[1]!=null).slice(0,8)):'<div class="big">'+fmt(r.values[0][0])+'</div>')+'<span class="tag">Recomputed from rows</span><pre>'+esc(r.sql)+'</pre>'
+ let r=S.run(p);return (p.by?bars(r.values.filter(x=>x[1]!=null).slice(0,8)):'<div class="big">'+fmt(r.values[0][0])+'</div>')+'<span class="tag">SQL and rows agree</span><pre>'+esc(r.sql)+'</pre>'
 }
 let latest=null;
 function answer(){
@@ -72,7 +92,11 @@ function answer(){
  const p=Core.plan(q,S.cols),r=S.run(p);
  latest={p,q};historyLog.unshift({q,p,value:r.values[0].at(-1),when:new Date().toISOString()});historyLog=historyLog.slice(0,40);
  let i=colNames().indexOf(p.column),j=colNames().indexOf(p.by);
- const evidence=S.rows.map((row,index)=>[index+1,...row]).filter(row=>(!p.by||row[j+1]===r.values[0][0])&&(p.op==='missing'?row[i+1]===null:p.op==='count'||row[i+1]!==null)).slice(0,8);
+ const evidence=[];
+ for(let index=0;index<S.rows.length&&evidence.length<8;index++){
+  const row=S.rows[index];
+  if((!p.by||row[j]===r.values[0][0])&&(p.op==='missing'?row[i]===null:p.op==='count'||row[i]!==null))evidence.push([index+1,...row]);
+ }
  el('reply').innerHTML='<section><div class="row"><h2>'+esc(q)+'</h2>'+btn('Pin to overview',"pin.push(latest);go('Overview')")+'</div>'+displayResult(p)+(p.by?table([p.by,p.op],r.values):'')+'<details><summary>Evidence · input rows for the first result</summary>'+table(['Row',...colNames()],evidence)+'</details></section>';notice();recent()
  })
 }

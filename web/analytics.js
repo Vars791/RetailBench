@@ -59,14 +59,14 @@ function clv(){
 views.Customers=async()=>{
  el('app').innerHTML='<section><h2>Customer value scenario</h2><p>Estimate 36 months of future contribution. Change the assumptions to see how sensitive the estimate is to retention and discounting.</p><div id="assume" class="three">'+field('Margin %','margin','number',30)+field('Monthly retention %','retain','number',90)+field('Annual discount %','discount','number',10)+'</div><div id="buyers"></div></section><section><div class="row"><h2>Why this spending forecast?</h2><span class="tag">Tree SHAP · fixed example</span></div><div id="shap"></div></section>';
  if(['Buyer','Date','Sales'].every(x=>colNames().includes(x))){clv();el('assume').oninput=clv}else el('buyers').textContent='Requires Buyer, Date and Sales.'
- let exp=await fetch('explain.json').then(r=>r.json());if(!el('shap'))return;
+ let exp=await resourceJSON('explain.json');if(!el('shap'))return;
  el('shap').innerHTML='<p>'+esc(exp.label)+' · '+fmt(exp.n)+' training buyers. These examples come from the included model and stay fixed when you upload a new file.</p><select id="exBuyer" aria-label="Example buyer">'+opts(exp.pred.map((_,i)=>'Example '+(i+1)))+'</select><div class="pad" id="attrib"></div>';
  (el('exBuyer').onchange=()=>{let i=el('exBuyer').selectedIndex;el('attrib').innerHTML='<p>Base '+fmt(exp.base)+' → predicted '+fmt(exp.pred[i])+'. Contributions add to the prediction, subject to rounding. They describe model behavior, not causal effects.</p>'+bars(exp.features.map((x,j)=>[x,exp.values[i][j]]))})()
 };
 views.Geography=async()=>{
  if(unavailable(['Country'])||!measure)return;
  let a=S.run({op:'sum',column:measure,by:'Country'}).values.filter(r=>r[1]!=null);
- let paths=await fetch('world.json').then(r=>r.json());if(current!=='Geography')return;
+ let paths=await resourceJSON('world.json');if(current!=='Geography')return;
  const aliases={'USA':'United States of America','United States':'United States of America','UK':'United Kingdom','EIRE':'Ireland'};
  let vals=new Map();for(let [k,v] of a){let n=aliases[k]||k;vals.set(n,(vals.get(n)||0)+v)}
  let max=Math.max(1,...a.map(r=>Math.abs(r[1])));

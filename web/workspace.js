@@ -4,10 +4,10 @@ const excel=async()=>{if(!window.ExcelJS)await fetchJS('exceljs.min.js')};
 const saveFile=(file,bytes,type='text/csv')=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 const asCSV=(name,rows)=>saveFile(name,Papa.unparse(rows,{escapeFormulae:true}));
 function reports(){el('modal').showModal()}
-function exportQuestions(){asCSV('questions-key.csv',jobs.map(t=>({version,id:t.id,level:t.level,question:t.question,sql:t.sql,answer:JSON.stringify(t.expected)})))}
+async function exportQuestions(){await ensureSQL();asCSV('questions-key.csv',jobs.map(t=>({version,id:t.id,level:t.level,question:t.question,sql:t.sql,answer:JSON.stringify(t.expected)})))}
 function exportData(){asCSV('data.csv',data)}
 async function exportBook(){
- await excel();let wb=new ExcelJS.Workbook();
+ await Promise.all([excel(),ensureSQL()]);let wb=new ExcelJS.Workbook();
  for(let [name,cols,rows] of [['Profile',Object.keys(S.cols[0]),S.cols.map(x=>Object.values(x))],['Benchmark',['ID','Level','Question','SQL','Answer'],jobs.map(t=>[t.id,t.level,t.question,t.sql,JSON.stringify(t.expected)])],['Contributions',['Segment','Change'],changes()?.deltas||[]],['Questions asked',['Time','Question','Value'],historyLog.map(x=>[x.when,x.q,x.value])],['Records',colNames(),S.rows]]){
  let ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});ws.addRow(cols);ws.addRows(rows);ws.columns.forEach(c=>c.width=name==='Benchmark'?35:21);ws.getRow(1).eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF123C3C'}};c.font={bold:true,color:{argb:'FFFFFFFF'}}});ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}}
  }
@@ -26,34 +26,80 @@ async function exportPDF(){
  for(let h of historyLog.slice(0,5))write(h.q+'   First result '+fmt(h.value));
  doc.save('RetailBench.pdf')
 }
-function parseRows(rows){
- if(rows.length<2)throw Error('Include a header and at least one row.');
- let head=rows[0].map(x=>String(x??'').trim());if(new Set(head).size!==head.length||head.includes(''))throw Error('Column names must be unique and nonempty.');
- return rows.slice(1).filter(r=>r.some(x=>Core.clean(x)!=null)).map(r=>{if(r.length>head.length)throw Error('A row has extra fields.');return Object.fromEntries(head.map((h,i)=>[h,r[i]??null]))})
-}
-function csv(s){let p=Papa.parse(s,{skipEmptyLines:'greedy'});if(p.errors.some(x=>x.type==='Quotes'))throw Error('Invalid CSV quoting.');return parseRows(p.data)}
-async function upload(f){
- if(!f)return;
- try{
- if(f.size>10000000)throw Error('File exceeds 10 MB.');
- notice('Reading locally…');
- let d;
- if(/\.xlsx$/i.test(f.name)){
- await excel();let wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let sheet=wb.worksheets[0];
- if(sheet.rowCount>100001||sheet.columnCount>80)throw Error('Use a smaller first sheet.');
- let rows=[];sheet.eachRow(row=>{rows.push(Array.from({length:sheet.columnCount},(_,i)=>{let cell=row.getCell(i+1),v=cell.value;if(v instanceof Date)return v.toISOString().slice(0,10);if(v&&typeof v==='object')return cell.result??cell.text;return v}))});d=parseRows(rows)
- }else if(/\.json$/i.test(f.name)){
- d=JSON.parse(await f.text());if(!Array.isArray(d)||!d.length||d.some(r=>!r||typeof r!=='object'||Array.isArray(r)||Object.values(r).some(v=>v!=null&&typeof v==='object')))throw Error('Provide an array of flat records.');
- let keys=[...new Set(d.flatMap(x=>Object.keys(x)))];d=d.map(r=>Object.fromEntries(keys.map(k=>[k,Object.hasOwn(r,k)?r[k]:null])))
- }else if(/\.csv$/i.test(f.name))d=csv(await f.text());else throw Error('Use CSV, XLSX or JSON.');
- await loadData(d,f.name,'');go('Overview');notice('Imported locally. Tasks and reference answers regenerated for '+version+'.')
- }catch(e){notice(e.message,true)}
-}
+function csv(text){return Reader.parse(text,'csv',Papa).rows}
+const Intake=(()=>{
+ let epoch=0;
+ const max=10000000;
+ function reset(){epoch++}
+ function fail(e){notice(e.message,true);if(el('import-message'))el('import-message').textContent=e.message}
+ function begin(){
+  const token=++epoch;
+  notice('Reading locally…');
+  el('sheet-pick').replaceChildren();el('import-message').textContent='Reading locally…';
+  return token;
+ }
+ async function analyze(parsed,name,token){
+  if(token!==epoch||current!=='Import')return;
+  if(el('convert-numbers').checked)Reader.formatNumbers(parsed);
+  const ok=await loadData(parsed.rows,name,'',parsed.notes,()=>token===epoch&&current==='Import');
+  if(ok&&epoch===token){go('Auto analysis');notice('Analyzed '+fmt(data.length)+' rows in this browser.')}
+ }
+ async function upload(file){
+  if(!file||!el('sheet-pick'))return;
+  const token=begin();
+  try{
+   if(file.size>max)throw Error('File exceeds 10 MB.');
+   const ext=file.name.split('.').at(-1).toLowerCase();
+   if(ext==='xlsx'){
+    await excel();
+    const wb=new ExcelJS.Workbook();
+    await wb.xlsx.load(await file.arrayBuffer());
+    if(token!==epoch||current!=='Import')return;
+    const sheets=wb.worksheets.filter(sheet=>sheet.rowCount>0);
+    const use=i=>analyze(Reader.worksheet(sheets[i]),file.name+' · '+sheets[i].name,token);
+    if(sheets.length<=1){await use(0);return}
+    const panel=el('sheet-pick');
+    panel.innerHTML=`<label for="sheet-no">Sheet</label><select id="sheet-no">${sheets.map((sheet,i)=>`<option value="${i}">${esc(sheet.name)} · ${sheet.rowCount} rows</option>`).join('')}</select><button class="primary">Analyze sheet →</button>`;
+    panel.querySelector('button').onclick=async()=>{try{await use(+el('sheet-no').value)}catch(e){fail(e)}};
+    notice();el('import-message').textContent='Choose a worksheet below.';return;
+   }
+   if(!['csv','tsv','txt','json','jsonl','ndjson'].includes(ext))throw Error('Choose a CSV, TSV, TXT, XLSX, JSON, JSONL or NDJSON file.');
+   const text=await file.text();
+   if(epoch===token)await analyze(Reader.parse(text,ext,Papa),file.name,token);
+  }catch(e){if(token===epoch)fail(e)}
+ }
+ async function paste(){
+  const token=begin();
+  try{
+   const text=el('paste-table').value;
+   if(new Blob([text]).size>max)throw Error('Paste up to 10 MB.');
+   await analyze(Reader.parse(text,'auto',Papa),'Pasted table',token);
+  }catch(e){if(token===epoch)fail(e)}
+ }
+ function example(){
+  el('paste-table').value='Student ID,Department,Test date,Study hours,Score\n001,Design,2026-01-01,3,72\n002,Science,2026-01-01,5,88\n003,Arts,2026-01-02,4,76\n004,Science,2026-01-02,2,66\n005,Arts,2026-01-03,6,91\n006,Design,2026-01-03,,74\n007,Design,2026-01-04,4,81\n008,Science,2026-01-04,7,95\n009,Arts,2026-01-05,2,65\n010,Design,2026-01-05,3,73';
+ }
+ return {upload,paste,example,reset};
+})();
 views.Import=()=>{
- el('app').innerHTML='<section><div class="drop" id="drop"><h2>Drop a dataset here</h2><p>CSV, XLSX first sheet or flat JSON · up to 10 MB, 100,000 rows and 80 columns</p><input type="file" accept=".csv,.json,.xlsx" onchange="upload(this.files[0])" aria-label="Select dataset"></div><p>Files are analyzed in this browser. Only an explicit server save sends a project to your configured backend. Use trusted files and dates in YYYY-MM-DD format.</p>'+btn('Restore included sample','sample()')+'</section><section><h2>Map columns</h2><p>Use these names to enable retail tools. Other columns stay available for SQL, chat and benchmark generation.</p><div class="three" id="mappings"></div>'+btn('Apply column mapping','remap()','primary')+'</section>';
+ el('title').textContent='Analyze a dataset';
+ el('app').innerHTML=`<section><h2>Use a table from any field</h2>
+  <p>Choose a file or paste a table with column names in the first row. Analysis starts automatically after upload. Retail column names are optional.</p>
+  <div class="two"><div class="drop" id="drop"><h2>Drop a file here</h2><p>CSV, TSV, TXT, Excel (.xlsx), JSON, JSONL or NDJSON</p>
+   <input aria-label="Choose data file" type="file" accept=".csv,.tsv,.txt,.json,.xlsx,.jsonl,.ndjson" onchange="Intake.upload(this.files[0]);this.value=''">
+   <p class="hint">10 MB · 100,000 rows · 80 columns</p></div>
+   <div><div class="row"><h3>Paste from a spreadsheet</h3>${btn('Try student data','Intake.example()')}</div>
+   <textarea id="paste-table" aria-label="Paste a table" placeholder="Department,Hours,Score&#10;Design,3,72&#10;Science,5,88" spellcheck="false"></textarea>
+   ${btn('Analyze pasted data →','Intake.paste()','primary')}</div></div>
+  <div id="import-message" role="status"></div><div class="actions" id="sheet-pick"></div>
+  <div class="pad"><label class="convert-option"><input type="checkbox" id="convert-numbers"> Convert consistent currency, percentage and thousands formatting</label>
+  <p class="hint">Optional conversion uses a decimal point, comma thousands separators and percentage points (25% becomes 25). Use ISO dates for timelines. JSON must contain flat records. Files are processed locally. Server saving is optional in the self-hosted edition.</p></div>
+  <div class="actions">${S?btn('Analyze active table',"go('Auto analysis')"):''}${btn(S?'Restore included sample':'Use retail sample','sample()')}</div></section>
+  <section><details><summary>Optional retail column mapping</summary><p>Assign columns from the active table to enable the store-specific tools.</p><div class="three" id="mappings"></div>${btn('Apply column mapping','remap()','primary')}</details></section>`;
  const roles=['Date','Country','Product','OrderID','Units','Price','Buyer','Sales','Profit','Group'];
- el('mappings').innerHTML=roles.map(k=>choose(k,'role'+k,['',...colNames()],colNames().find(c=>c.toLowerCase()===k.toLowerCase())||'')).join('');
- el('drop').ondragover=e=>e.preventDefault();el('drop').ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])}
+ if(!S)el('mappings').closest('section').remove();
+ else el('mappings').innerHTML=roles.map(k=>choose(k,'role'+k,['',...colNames()],colNames().find(c=>c.toLowerCase()===k.toLowerCase())||'')).join('');
+ el('drop').ondragover=e=>e.preventDefault();el('drop').ondrop=e=>{e.preventDefault();Intake.upload(e.dataTransfer.files[0])};
 };
 async function remap(){
  try{let pairs=[...el('mappings').querySelectorAll('select')].filter(x=>x.value).map(x=>[x.value,x.id.slice(4)]),m=new Map(pairs);
@@ -62,12 +108,17 @@ async function remap(){
  }catch(e){notice(e.message,true)}
 }
 views.Benchmarks=()=>{
- el('app').innerHTML='<section><div class="row"><h2>'+jobs.length+' generated tasks</h2>'+btn('Download key','exportQuestions()')+'</div><p>Each import regenerates questions from up to 24 columns and two low-cardinality groupings. Reference values are checked in SQL and JavaScript. The historical 100-question exercise remains in the original lab.</p><div class="actions"><select id="level" onchange="jobList()" aria-label="Difficulty">'+opts(['All','Beginner','Intermediate','Advanced'])+'</select>'+btn('Export blind set',"asCSV(\'questions.csv\',jobs.map(t=>({id:t.id,level:t.level,question:t.question})))")+'</div><div class="hint" id="fresh"></div><div id="jobs"></div></section>';jobList()
+ el('app').innerHTML='<section><div class="row"><h2>'+jobs.length+' generated tasks</h2>'+btn('Download key','exportQuestions()')+'</div><p>Each import regenerates questions from up to 24 columns and two low-cardinality groupings. Each answer is checked in SQL and JavaScript when you open it or export the key. The historical 100-question exercise remains in the original lab.</p><div class="actions"><select id="level" onchange="jobList()" aria-label="Difficulty">'+opts(['All','Beginner','Intermediate','Advanced'])+'</select>'+btn('Export blind set',"asCSV(\'questions.csv\',jobs.map(t=>({id:t.id,level:t.level,question:t.question})))")+'</div><div class="hint" id="fresh"></div><div id="jobs"></div></section>';jobList()
 };
 function jobList(){
  const a=jobs.filter(t=>el('level').value==='All'||el('level').value===t.level);
  el('fresh').textContent=version+' · '+a.length+' tasks · '+freshness();
- el('jobs').innerHTML=a.map(t=>'<details><summary>'+t.id+' · '+esc(t.question)+'</summary><p>'+t.level+' · '+esc(t.plan.op)+' over '+esc(t.plan.column)+'</p><pre>'+esc(t.sql)+'</pre>'+table(t.plan.by?[t.plan.by,'Answer']:['Answer'],t.expected)+btn('Edit SQL',"openTask(\'"+t.id+"\')")+'</details>').join('')
+ el('jobs').innerHTML=a.map(t=>'<details data-task="'+t.id+'"><summary>'+t.id+' · '+esc(t.question)+'</summary><div></div></details>').join('');
+ for(const item of el('jobs').children)item.ontoggle=()=>{
+  if(!item.open||!item.isConnected||item.lastElementChild.childElementCount)return;
+  const t=jobs.find(x=>x.id===item.dataset.task);
+  safe(()=>item.lastElementChild.innerHTML='<p>'+t.level+' · '+esc(t.plan.op)+' over '+esc(t.plan.column)+'</p><pre>'+esc(t.sql)+'</pre>'+table(t.plan.by?[t.plan.by,'Answer']:['Answer'],t.expected)+btn('Edit SQL',"openTask('"+t.id+"')"));
+ };
 }
 function freshness(){
  let dates=sliceTime();if(!dates.length)return 'Undated snapshot · refresh manually';
@@ -98,7 +149,7 @@ function localProjects(){
  try{return JSON.parse(localStorage.getItem('studio4versions')||'[]')}catch{return []}
 }
 function snapshot(){
- return {source,currency,data,historyLog,pin,measure,dimension,version,saved:new Date().toISOString()}
+ return {source,currency,data,notes:S.notes,historyLog,pin,measure,dimension,version,saved:new Date().toISOString()}
 }
 async function storeProject(remote=false){
  try{
@@ -114,7 +165,7 @@ async function storeProject(remote=false){
 }
 async function restore(b){
  if(!b||!Array.isArray(b.data)||typeof b.source!=='string')throw Error('Invalid project');
- await loadData(b.data,b.source,String(b.currency||''));
+ await loadData(b.data,b.source,String(b.currency||''),Array.isArray(b.notes)?b.notes.map(String):[]);
  if(numeric().includes(b.measure))measure=b.measure;if(dims().includes(b.dimension))dimension=b.dimension;
  historyLog=Array.isArray(b.historyLog)?b.historyLog.filter(x=>x&&typeof x.q==='string').slice(0,40):[];
  pin=Array.isArray(b.pin)?b.pin.filter(x=>{try{Core.query(x.p,S.cols);return typeof x.q==='string'}catch{return false}}).slice(0,24):[];
@@ -175,6 +226,6 @@ async function arena(remote){
  }catch(e){outcome=e.message}
  if(run!==activeRun)return;
  results.push({version,model,id:t.id,correct,outcome,plan:JSON.stringify(p||{}),ms:performance.now()-a,repairs,tokens,usd});
- if(remote||results.length%10===0){showArena();await new Promise(resolve=>setTimeout(resolve,0))}
+ if(remote||results.length%10===0){el('activeBoard').textContent='Scored '+results.length+' of '+(tasks.length*models.length);await new Promise(resolve=>setTimeout(resolve,0))}
  }showArena()
 }

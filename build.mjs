@@ -3,6 +3,7 @@ import {geoNaturalEarth1,geoPath} from 'd3-geo';
 import{feature}from'topojson-client';
 const read=p=>fs.readFileSync(p,'utf8');
 fs.mkdirSync('web/lib',{recursive:true});
+for(const f of ['sql-wasm.js','sql-wasm.wasm'])fs.copyFileSync('node_modules/sql.js/dist/'+f,'web/lib/'+f);
 let licenses='';
 for(let p of ['papaparse/papaparse.min.js','exceljs/dist/exceljs.min.js','jspdf/dist/jspdf.umd.min.js','jstat/dist/jstat.min.js','sql.js/dist/sql-asm.js','world-atlas/countries-110m.json','topojson-client','d3-geo']){
 let dir='node_modules/'+p.split('/')[0]+'/';

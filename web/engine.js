@@ -11,7 +11,7 @@ function profile(data){
  if(!names.length||names.length>80||names.some(n=>!n.trim()||n.length>100||['__proto__','constructor','prototype','rowid','oid','_rowid_'].includes(n.toLowerCase())||/[\x00-\x1f]/.test(n))||new Set(names.map(x=>x.toLowerCase())).size!==names.length)throw Error('Use 1–80 distinct, simple column names.');
  return names.map(name=>{
  const a=data.map(r=>clean(r[name])).filter(v=>v!==null);
- const type=!a.length?'empty':a.every(v=>number(v)!==null)?'numeric':a.every(v=>iso(String(v)))?'date':'text';
+ const type=!a.length?'empty':a.every(v=>number(v)!==null&&!/^0\d+$/.test(String(v).trim()))?'numeric':a.every(v=>iso(String(v)))?'date':'text';
  const values=type==='numeric'?a.map(Number):a.map(String);
  return {name,type,distinct:new Set(values).size,missing:data.length-a.length,min:type==='numeric'?values.reduce((a,b)=>Math.min(a,b)):null,max:type==='numeric'?values.reduce((a,b)=>Math.max(a,b)):null,average:type==='numeric'?mean(values):null}
  })
@@ -59,27 +59,77 @@ function calc(op,values){
  return op==='sum'?sum(a):op==='avg'?mean(a):a.reduce((s,v)=>op==='min'?Math.min(s,v):Math.max(s,v))
 }
 function prepare(SQL,input){
- let cols=profile(input),db=new SQL.Database();
- let rows=input.map(r=>cols.map(c=>c.type==='numeric'?number(r[c.name]):clean(r[c.name])===null?null:String(r[c.name])));
- db.run('CREATE TABLE data ('+cols.map(c=>quote(c.name)+(c.type==='numeric'?' REAL':' TEXT')).join(',')+')');
- db.run('BEGIN');let stmt=db.prepare('INSERT INTO data VALUES ('+cols.map(()=>'?').join(',')+')');
- for(let r of rows)stmt.run(r);stmt.free();db.run('COMMIT');db.run('PRAGMA query_only=ON');
- function run(p){
- const sql=query(p,cols),a=db.exec(sql)[0].values;
- let i=cols.findIndex(c=>c.name===p.column),j=cols.findIndex(c=>c.name===p.by),groups=new Map();
- for(let r of rows){let k=j<0?'All':r[j];if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r[i])}
- let ok=a.length===groups.size&&a.every(r=>{let k=j<0?'All':r[0],v=calc(p.op,groups.get(k)),x=r.at(-1);return v===x||v!=null&&x!=null&&Math.abs(x-v)<=1e-7*Math.max(1,Math.abs(v))});
- if(!ok)throw Error('SQL disagrees with independent row computation.');
- return {sql,values:a}
+ const cols=profile(input),rows=input.map(r=>cols.map(c=>{
+  const v=clean(r[c.name]);
+  return v===null?null:c.type==='numeric'?Number(v):String(v);
+ }));
+ const verified=new Map();
+ let database,closed=false,repeated;
+ function getDB(){
+  if(closed)throw Error('Dataset was replaced.');
+  if(database)return database;
+  const driver=typeof SQL==='function'?SQL():SQL;
+  if(!driver)throw Error('SQL is still loading.');
+  const db=new driver.Database();
+  try{
+   db.run('CREATE TABLE data ('+cols.map(c=>quote(c.name)+(c.type==='numeric'?' REAL':' TEXT')).join(',')+')');
+   db.run('BEGIN');
+   const stmt=db.prepare('INSERT INTO data VALUES ('+cols.map(()=>'?').join(',')+')');
+   try{for(const r of rows)stmt.run(r)}finally{stmt.free()}
+   db.run('COMMIT');db.run('PRAGMA query_only=ON');
+   database=db;
+   return database;
+  }catch(e){db.close();throw e}
  }
- const duplicate=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size;
- return {rows,cols,db,run,duplicate};
+ function run(p){
+  if(closed)throw Error('Dataset was replaced.');
+  const sql=query(p,cols);
+  if(verified.has(sql))return verified.get(sql);
+  const a=getDB().exec(sql)[0].values;
+  const i=cols.findIndex(c=>c.name===p.column),j=cols.findIndex(c=>c.name===p.by);
+  const equal=(v,x)=>v===x||v!=null&&x!=null&&Math.abs(x-v)<=1e-7*Math.max(1,Math.abs(v));
+  let ok;
+  if(j<0){
+   const c=cols[i];
+   // Reuse independent statistics computed from the input before SQL was loaded.
+   const known={count:rows.length,missing:c.missing,distinct:c.distinct,min:c.min,max:c.max,avg:c.average};
+   const v=p.op==='sum'?calc('sum',rows.map(r=>r[i])):known[p.op];
+   ok=a.length===1&&equal(v,a[0][0]);
+  }else{
+   const groups=new Map();
+   for(const r of rows){const k=r[j];if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r[i])}
+   ok=a.length===groups.size&&a.every(r=>groups.has(r[0])&&equal(calc(p.op,groups.get(r[0])),r[1]));
+  }
+  if(!ok)throw Error('SQL disagrees with independent row computation.');
+  const result={sql,values:a};
+  if(a.length<=256){
+   for(const row of a)Object.freeze(row);
+   Object.freeze(a);Object.freeze(result);
+   if(verified.size>=256)verified.delete(verified.keys().next().value);
+   verified.set(sql,result);
+  }
+  return result;
+ }
+ function close(){if(closed)return;closed=true;verified.clear();database?.close();database=null}
+ return {rows,cols,get db(){return getDB()},run,close,
+  get duplicate(){
+   if(repeated===undefined){
+    const keys=new Set();
+    for(const row of rows)keys.add(JSON.stringify(row));
+    repeated=rows.length-keys.size;
+   }
+   return repeated;
+  }
+ };
 }
-function benchmarks(s){
+function benchmarks(s,{lazy=false}={}){
  let jobs=[],dims=s.cols.filter(c=>c.type==='text'&&c.distinct>1&&c.distinct<=30);
  function add(c,op,q,by){
- const p={op,column:c.name,by},r=s.run(p);
- jobs.push({id:'T'+String(jobs.length+1).padStart(3,'0'),level:by?'Advanced':['distinct','missing','avg'].includes(op)?'Intermediate':'Beginner',question:q,plan:p,sql:r.sql,expected:r.values})
+ const p={op,column:c.name,by};
+ const job={id:'T'+String(jobs.length+1).padStart(3,'0'),level:by?'Advanced':['distinct','missing','avg'].includes(op)?'Intermediate':'Beginner',question:q,plan:p,sql:query(p,s.cols)};
+ if(lazy)Object.defineProperty(job,'expected',{enumerable:true,get:()=>s.run(p).values});
+ else job.expected=s.run(p).values;
+ jobs.push(job);
  }
  add(s.cols[0],'count','How many rows are there?');
  for(let c of s.cols.slice(0,24)){

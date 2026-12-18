@@ -1,8 +1,31 @@
-# RetailBench 6.0 · Akula Varshith
+# RetailBench 6.1 · Akula Varshith
 
 [Open the studio](https://retailbench-varshith.ardentowl16384.chatgpt.site) · [Original 100-task SQL lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/lab.html)
 
-Use the synthetic sample or import a trusted CSV, XLSX first sheet or JSON array. Ask “Average Sales by Country”, inspect the SQL and pin the result. Benchmarks regenerates a checked answer key. Store planner compares pricing assumptions, supply needs and basket associations. The customer page includes an illustrative 36-month value calculation and real Tree SHAP explanations for a fixed model trained on simulated sales.
+Use the synthetic sample or analyze a table from any field. Ask “Average Sales by Country”, inspect the SQL and pin the result. Benchmarks regenerates a checked answer key. Store planner compares pricing assumptions, supply needs and basket associations. The customer page includes an illustrative 36-month value calculation and real Tree SHAP explanations for a fixed model trained on simulated sales.
+
+## Analyze your own data
+
+[Upload a file or paste a table](https://retailbench-varshith.ardentowl16384.chatgpt.site/#import) · [Explore the synthetic sample](https://retailbench-varshith.ardentowl16384.chatgpt.site/#auto-analysis)
+
+The upload link skips the built-in sample. Select a file or paste from a spreadsheet. To practice, select **Try student data**, then **Analyze pasted data**. The example has ten synthetic students across three departments, a median score of 75, and one missing study-hours value. Use the measure, calculation, category and date selectors to change the analysis.
+
+- Use a rectangular table with a header row. CSV, TSV, delimited TXT, Excel XLSX, flat JSON arrays and JSON Lines are supported. Select a sheet when there are several. Formulas need a cached result. Empty, duplicate or reserved headers receive unique labels.
+- The upload limits are 10 MB, 100,000 rows, 80 columns and 24 million characters after expansion to JSON. Use UTF-8 text and ISO dates (YYYY-MM-DD) for timelines. Text with mixed types remains text. Optional formatting conversion recognizes consistent currency symbols, comma thousands separators and percentage points. Leading-zero codes are preserved as text.
+- Counts include all rows. The mean and sum exclude empty numeric cells. The report flags exact duplicate rows after normalization, shows sample standard deviation and uses linear interpolation between ordered values for quartiles. Outlier flags require four recorded values and use strict limits 1.5 interquartile ranges outside the quartiles. No rows are deleted.
+- Auto analysis ranks the eight strongest Pearson associations with the chosen measure by absolute correlation. It requires three or more complete pairs and nonconstant values. Check sample sizes, IDs, missing entries and confounders. Relationships alone do not establish cause. Text-only tables default to frequency counts.
+- Save report downloads a standalone HTML summary with the active charts. It omits the raw preview but may include sensitive group names. Profile and group downloads are CSV. Review exports before sharing. Hosted imports are processed in the browser. Reloading the page clears the active unsaved file.
+
+## Performance and verification
+
+The dashboard computes an overview in JavaScript and prepares benchmark questions without materializing SQLite. SQL tools load SQLite on demand, using WebAssembly when supported and a JavaScript fallback otherwise. The first requested answer goes through both the SQL engine and an independent row check. A bounded cache holds small verified query results for the life of one dataset. Loading new data drops cached answers. The blind question set, Ask data, and model comparison share the same task definitions.
+
+On a local Node 24.24.0 run with 4,593 synthetic rows, median overview computation went from 157.20 ms in 6.0 to 18.54 ms in 6.1. Including the full answer key took 61.35 ms in 6.1. All 45 reference answers matched. These figures measure CSV parsing, data preparation and overview markup generation. They exclude disk, network, digest, SQL runtime startup, browser layout and painting. Each version had one warm-up and five measured runs. Results vary by device.
+
+To compare with a trusted local 6.0 checkout, run the following from the 6.1 studio directory after installing dependencies. The profiler executes code from both checkouts, so use your own verified sources.
+
+    node profile-speed.cjs /path/to/RetailBench6/studio/web web/sample.csv 5
+
 
 ## RetailBench 6.0 walkthrough
 

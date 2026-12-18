@@ -1,0 +1,18 @@
+.inspect-head h2,.ins-summary,.inspect-head p{overflow-wrap:anywhere}
+.inspect-head h2{margin-top:8px}
+.inspect-controls{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 9px}
+.inspect-controls>div{flex:1 1 148px;min-width:0}
+.inspect-controls label{display:block;margin:0 0 5px}.inspect-controls select{width:100%}
+.ins-summary p{margin:8px 0}.ins-summary h2{margin:8px 0 12px}
+.ins-hist{display:flex;gap:5px;align-items:flex-end;height:150px;margin:12px 0 4px}
+.ins-hist>div{flex:1;min-width:0;text-align:center}
+.ins-hist small{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.ins-hist i{display:block;background:var(--bar);border-radius:4px 4px 0 0;margin-top:6px}
+.ins-hist>div:hover i{background:#c97643}
+#drop{min-width:0;align-content:center;padding:30px 16px;overflow-wrap:anywhere}
+#paste-table{margin:9px 0 5px;height:150px;min-height:100px;font-size:13px}
+.convert-option{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:normal;font-size:14px}
+#sheet-pick:not(:empty),#import-message:not(:empty){margin-top:16px}
+#sheet-pick select{max-width:100%}
+#ins-report h2{overflow-wrap:anywhere}
+@media(max-width:600px){.inspect-controls>div{flex:1 1 45%}.ins-hist{gap:2px}.ins-hist small{font-size:10px}}

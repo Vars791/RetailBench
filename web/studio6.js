@@ -2,6 +2,7 @@
 const Studio6=(()=>{
  const catalog={
   'Overview':'Start with your data and latest totals',
+  'Auto analysis':'Explore any dataset, columns, trends and relationships',
   'SQL trials':'Compare queries on 72 generated cases',
   'Decision lab':'Practice retail decisions and compare markets',
   'Model arena':'Score parsers and review model performance',
@@ -20,6 +21,7 @@ const Studio6=(()=>{
  };
  const sections={'SQL trials':'Evaluation','Forecast lab':'Retail analytics','Ask data':'Workspace'};
  const glyphs=Object.fromEntries(pages.map((p,i)=>[p,icons[i]]));
+ glyphs['Auto analysis']='M3 20h18M5 16V9h3v7M11 16V4h3v12M17 16v-5h3v5';
  glyphs['SQL trials']='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM13 17l3 3 5-6';
  glyphs['Forecast lab']='M3 4v16h18M6 14l4-5 4 4M16 11l1-1M19 8l2-2';
  pages.splice(0,pages.length,...Object.keys(catalog));
@@ -37,7 +39,7 @@ const Studio6=(()=>{
  }
  function start(){
   el('nav').innerHTML=pages.map(p=>`${sections[p]?'<div class="small">'+sections[p]+'</div>':''}<button onclick="go('${p}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[p]}"/></svg>${p}</button>`).join('');
-  addEventListener('hashchange',()=>{if(S&&route()!==current)go(route())});
+  addEventListener('hashchange',()=>{if(route()!==current)go(route())});
   addEventListener('keydown',e=>{
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){
     e.preventDefault();openSearch()
@@ -59,10 +61,10 @@ const baseOverview=views.Overview;
 views.Overview=()=>{
  baseOverview();
  el('app').insertAdjacentHTML('afterbegin',`<section class="rb-feature hero6">
-  <div class="hero-copy"><small>RETAILBENCH 6.0 &nbsp; / &nbsp; SQL TRIALS</small>
+  <div class="hero-copy"><small>RETAILBENCH 6.1 &nbsp; / &nbsp; SQL TRIALS</small>
   <h2>Can a better score hide a worse decision?</h2>
   <p>Compare two sets of queries on 72 synthetic cases. Inspect the rows behind each gain and regression.</p>
-  <div class="actions">${btn('Open SQL trials →',"go('SQL trials')")}${btn('Forecast next week',"go('Forecast lab')")}</div></div>
+  <div class="actions">${btn('Open SQL trials →',"go('SQL trials')")}${btn('Analyze your data',"go('Import')")}</div></div>
   <div class="hero-mini"><div class="row"><b>Demo · exact matches</b><span>Seed 791</span></div>
   ${[['A',24],['B',45]].map(([k,n])=>`<div class="hero-line"><b>${k}</b><div><i style="width:${100*n/72}%"></i></div><span>${n} / 72</span></div>`).join('')}
   <div class="hero-note">14 decisions went from right to wrong.</div></div></section>`);
