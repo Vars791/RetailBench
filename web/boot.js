@@ -5,7 +5,7 @@ async function loadData(d,name,unit,notes=[],valid=()=>true){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized));
  if(epoch!==generation||!valid())return false;
  let next=Core.prepare(()=>SQL,d),tasks=Core.benchmarks(next,{lazy:true});
- if(S)S.close();Auto.clear();next.notes=notes;overviewCache=null;latest=null;S=next;data=d;source=name;currency=unit;jobs=tasks;pin=[];historyLog=[];results=[];
+ if(S)S.close();Auto.clear();PieView.clear();next.notes=notes;overviewCache=null;latest=null;S=next;data=d;source=name;currency=unit;jobs=tasks;pin=[];historyLog=[];results=[];
  version=Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12);
  measure=numeric().find(c=>/^(sales|revenue|amount|total)$/i.test(c))||numeric()[0]||'';
  dimension=dims().find(c=>/^(product|country|category|region)$/i.test(c))||dims()[0]||'';

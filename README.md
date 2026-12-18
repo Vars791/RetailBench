@@ -1,6 +1,14 @@
-# RetailBench 6.1 · Akula Varshith
+# RetailBench 6.2 · Akula Varshith
 
 [Open the studio](https://retailbench-varshith.ardentowl16384.chatgpt.site) · [Original 100-task SQL lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/lab.html)
+
+## Pie and donut charts
+
+Open [Pie charts](https://retailbench-varshith.ardentowl16384.chatgpt.site/#pie-charts) for sales by country. To chart your own data, open Import, choose a table or paste it, and run the analysis. In Auto analysis, select a grouping column under Compare by. The chart uses row counts for averages. Choose a sum under Slice size to show contributions to a numeric total. For a single numeric field, Auto analysis can group the observations into ranges.
+
+Select a slice or a legend entry to highlight its value. Switch to Donut to see the total in the center. Max slices sets a limit of 4, 7 or 10. Other combines the remaining positive groups without changing the denominator. Negative category totals and nonpositive or nonfinite overall totals trigger a warning and a switch to row counts. Rounding can make the displayed percentages add up to slightly more or less than 100%.
+
+Download PNG saves the image. Slices CSV saves the displayed groups with unrounded percentages. Full CSV on the Pie charts page includes individual groups. Save report in Auto analysis keeps the chart and legend in a standalone HTML file. Check labels and values for private information before sharing exports.
 
 Use the synthetic sample or analyze a table from any field. Ask “Average Sales by Country”, inspect the SQL and pin the result. Benchmarks regenerates a checked answer key. Store planner compares pricing assumptions, supply needs and basket associations. The customer page includes an illustrative 36-month value calculation and real Tree SHAP explanations for a fixed model trained on simulated sales.
 
@@ -22,7 +30,7 @@ The dashboard computes an overview in JavaScript and prepares benchmark question
 
 On a local Node 24.24.0 run with 4,593 synthetic rows, median overview computation went from 157.20 ms in 6.0 to 18.54 ms in 6.1. Including the full answer key took 61.35 ms in 6.1. All 45 reference answers matched. These figures measure CSV parsing, data preparation and overview markup generation. They exclude disk, network, digest, SQL runtime startup, browser layout and painting. Each version had one warm-up and five measured runs. Results vary by device.
 
-To compare with a trusted local 6.0 checkout, run the following from the 6.1 studio directory after installing dependencies. The profiler executes code from both checkouts, so use your own verified sources.
+To compare with a trusted local 6.0 checkout, run the following from the studio directory after installing dependencies. The profiler executes code from both checkouts, so use your own verified sources.
 
     node profile-speed.cjs /path/to/RetailBench6/studio/web web/sample.csv 5
 

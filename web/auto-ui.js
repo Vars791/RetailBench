@@ -53,6 +53,7 @@ const Auto=(()=>{
   if(gap.missing)findings.push('“'+gap.name+'” is missing in '+pct(gap.missing/data.length)+' of rows. Check these gaps before comparing groups.');
   if(!findings.length)findings.push('This table has '+fmt(data.length)+' rows. Select a field above to compare record counts.');
   let body=`<section class="lead ins-summary"><span class="tag">What stands out</span><h2>${esc(label)}${group?' by '+esc(group.name):''}</h2>${findings.map(x=>'<p>'+esc(x)+'</p>').join('')}</section>`;
+  if(group||a)body+='<section id="pie-block"></section>';
   const parts=[];
   if(a){
    const max=Math.max(...a.bins);
@@ -73,11 +74,13 @@ const Auto=(()=>{
   if(daily.length>1)body+=`<section><h2>Daily ${esc(label.toLowerCase())} · ${esc(fields[d].name)}</h2>${plot(daily)}<small>Up to 365 observed dates. Blank dates are excluded. Gaps are not filled.</small></section>`;
   if(links.length)body+=`<section><h2>Relationships with ${esc(col.name)}</h2><p>Pearson correlation using rows where both values exist. At least three pairs and variation in both fields are required. An association alone cannot establish cause.</p>${table(['Other measure','Correlation','Paired rows'],links.slice(0,8).map(x=>[x.name,fmt(x.relation.r,3),fmt(x.relation.n)]))}</section>`;
   el('ins-output').innerHTML=body;
+  if(group||a)PieView.embed(groups,m,g,op,a);
  }
  function exportProfile(){asCSV('profile-'+version+'.csv',profile.fields.map(({i,...col})=>({...col,rows:data.length,missing_pct:col.missing*100/data.length})))}
  function exportGroups(){asCSV('groups-'+version+'.csv',groups.map(x=>({group:colNames()[selection.by],label:x.key,measure:colNames()[selection.measure]||'Rows',operation:selection.op,value:x.value,used:selection.op==='Count'?x.rows:x.n,rows:x.rows})))}
  function report(){
   const copy=el('ins-report').cloneNode(true);
+  PieView.clean(copy);
   copy.querySelectorAll('button').forEach(b=>b.remove());
   copy.querySelectorAll('details').forEach(d=>d.open=true);
   const css=Array.from(document.styleSheets).map(sheet=>{try{return Array.from(sheet.cssRules).map(r=>r.cssText).join('\n')}catch{return ''}}).join('\n');
