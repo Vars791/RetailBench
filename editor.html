@@ -1,0 +1,11 @@
+<section class="sqlpanel"><div class="row"><h2>SQL workspace</h2><select aria-label="SQL task" id="sqlPick" onchange="chooseTask()"></select></div>
+<p id="sqlQuestion"></p>
+<details><summary>Tables and columns</summary><pre>orders(state, day, month, buyer, status, goods, freight, units, paid, payments, late)
+invoices(month, Country, cancel, missing, net, gross, lines)
+weekly(store, day, sales, holiday, lag, annual)
+holdout(store, day, sales, holiday, lag, annual, forecast)</pre>
+<p>Months use YYYY-MM. For delivered orders filter status = 'delivered'. The late flag is 1 for late, 0 for on time and NULL for unknown. Goods exclude freight. Missing marks an unknown customer. Lag and annual refer to one and 52 weeks earlier.</p></details>
+<textarea id="query" spellcheck="false" aria-label="SQL query" maxlength="6000"></textarea>
+<div class="row"><button class="on" id="runSQL" onclick="runSQL()">Run SQL →</button><button onclick="document.getElementById('query').value=tasks[document.getElementById('sqlPick').selectedIndex].sql">Load solution</button></div>
+<p id="statusSQL" role="status"></p><div id="result" style="overflow:auto;max-height:350px"></div>
+<details id="referenceBox"><summary>Show answer and explanation</summary><pre id="sqlReference"></pre></details></section>
