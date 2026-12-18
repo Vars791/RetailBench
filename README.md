@@ -1,10 +1,10 @@
 # RetailBench 6.2 · Akula Varshith
 
-[Open the studio](https://retailbench-varshith.ardentowl16384.chatgpt.site) · [Original 100-task SQL lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/lab.html)
+[Live demo](https://retailbench.vercel.app) · [Analyze your data](https://retailbench.vercel.app/#import) · [Original 100-task SQL lab](https://retailbench.vercel.app/lab.html)
 
 ## Pie and donut charts
 
-Open [Pie charts](https://retailbench-varshith.ardentowl16384.chatgpt.site/#pie-charts) for sales by country. To chart your own data, open Import, choose a table or paste it, and run the analysis. In Auto analysis, select a grouping column under Compare by. The chart uses row counts for averages. Choose a sum under Slice size to show contributions to a numeric total. For a single numeric field, Auto analysis can group the observations into ranges.
+Open [Pie charts](https://retailbench.vercel.app/#pie-charts) for sales by country. To chart your own data, open Import, choose a table or paste it, and run the analysis. In Auto analysis, select a grouping column under Compare by. The chart uses row counts for averages. Choose a sum under Slice size to show contributions to a numeric total. For a single numeric field, Auto analysis can group the observations into ranges.
 
 Select a slice or a legend entry to highlight its value. Switch to Donut to see the total in the center. Max slices sets a limit of 4, 7 or 10. Other combines the remaining positive groups without changing the denominator. Negative category totals and nonpositive or nonfinite overall totals trigger a warning and a switch to row counts. Rounding can make the displayed percentages add up to slightly more or less than 100%.
 
@@ -14,7 +14,7 @@ Use the synthetic sample or analyze a table from any field. Ask “Average Sales
 
 ## Analyze your own data
 
-[Upload a file or paste a table](https://retailbench-varshith.ardentowl16384.chatgpt.site/#import) · [Explore the synthetic sample](https://retailbench-varshith.ardentowl16384.chatgpt.site/#auto-analysis)
+[Upload a file or paste a table](https://retailbench.vercel.app/#import) · [Explore the synthetic sample](https://retailbench.vercel.app/#auto-analysis)
 
 The upload link skips the built-in sample. Select a file or paste from a spreadsheet. To practice, select **Try student data**, then **Analyze pasted data**. The example has ten synthetic students across three departments, a median score of 75, and one missing study-hours value. Use the measure, calculation, category and date selectors to change the analysis.
 
@@ -37,7 +37,7 @@ To compare with a trusted local 6.0 checkout, run the following from the studio 
 
 ## RetailBench 6.0 walkthrough
 
-[SQL trials](https://retailbench-varshith.ardentowl16384.chatgpt.site/#sql-trials) · [Forecast lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/#forecast-lab) · [Decision lab](https://retailbench-varshith.ardentowl16384.chatgpt.site/#decision-lab)
+[SQL trials](https://retailbench.vercel.app/#sql-trials) · [Forecast lab](https://retailbench.vercel.app/#forecast-lab) · [Decision lab](https://retailbench.vercel.app/#decision-lab)
 
 ### A two-minute demonstration
 
@@ -110,6 +110,18 @@ In the packaged studio directory, run the following with Python 3.12.
     python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000. Set REGISTRATION_CODE to a long random value in the server environment before starting if you want new users to register. Registration is disabled by default. Set DATABASE_URL for PostgreSQL or use local SQLite. Compose requires random alphanumeric PGPASSWORD and REGISTRATION_CODE environment variables. Run docker compose up --build. Do not expose this prototype directly to the public internet.
+
+## Vercel build
+
+Vercel serves the browser edition from `web/` and builds from `main`. The deployment generates synthetic orders and the SQL lab before running the test suite. To reproduce it locally with Node.js 22 or later and Python 3.10 or later, run the following from the repository root.
+
+    npm ci
+    npm run build
+    python3 build_public.py
+    npm test
+    python3 -m http.server 8000 --directory web
+
+Open http://localhost:8000. Use the separate backend instructions for accounts and server storage.
 
 ## Rebuild the public Git checkout
 
