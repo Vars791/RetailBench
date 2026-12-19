@@ -1,11 +1,11 @@
-async function loadData(d,name,unit,notes=[],valid=()=>true){
+async function loadData(d,name,unit,notes=[],valid=()=>true,demo=false){
  if(!Array.isArray(d)||!d.length||d.some(r=>!r||Array.isArray(r)||typeof r!=='object'||Object.values(r).some(v=>v!==null&&typeof v==='object')))throw Error('Use flat records.');
  const epoch=++generation,serialized=JSON.stringify(d);
  if(serialized.length>24000000)throw Error('Expanded data exceeds the local limit.');
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized));
  if(epoch!==generation||!valid())return false;
  let next=Core.prepare(()=>SQL,d),tasks=Core.benchmarks(next,{lazy:true});
- if(S)S.close();Auto.clear();PieView.clear();next.notes=notes;overviewCache=null;latest=null;S=next;data=d;source=name;currency=unit;jobs=tasks;pin=[];historyLog=[];results=[];
+ if(S)S.close();Analyst.reset();next.demo=demo;Auto.clear();PieView.clear();next.notes=notes;overviewCache=null;latest=null;S=next;data=d;source=name;currency=unit;jobs=tasks;pin=[];historyLog=[];results=[];
  version=Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12);
  measure=numeric().find(c=>/^(sales|revenue|amount|total)$/i.test(c))||numeric()[0]||'';
  dimension=dims().find(c=>/^(product|country|category|region)$/i.test(c))||dims()[0]||'';
@@ -24,7 +24,7 @@ async function sample(page='Overview'){
   if(!r.ok)throw Error('Could not open sample.');
   const text=await r.text();
   if(token!==activeRun||previous!==generation)return;
-  if(await loadData(csv(text),privateMode?'UK retail · Q1 2011':'Synthetic retail · 2025',privateMode?'GBP · positive purchases':'USD · simulated',[],()=>token===activeRun))go(page);
+  if(await loadData(csv(text),privateMode?'UK retail · Q1 2011':'Synthetic retail · 2025',privateMode?'GBP · positive purchases':'USD · simulated',[],()=>token===activeRun,!privateMode))go(page);
  }catch(e){if(token===activeRun)notice(e.message,true)}
 }
 (async()=>{

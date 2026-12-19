@@ -2,6 +2,7 @@
 const Studio6=(()=>{
  const catalog={
   'Overview':'Start with your data and latest totals',
+  'AI assistant':'Chat with GPT about your data',
   'Auto analysis':'Explore any dataset, columns, trends and relationships',
   'Pie charts':'See category shares and download pie or donut charts',
   'SQL trials':'Compare queries on 72 generated cases',
@@ -22,6 +23,7 @@ const Studio6=(()=>{
  };
  const sections={'SQL trials':'Evaluation','Forecast lab':'Retail analytics','Ask data':'Workspace'};
  const glyphs=Object.fromEntries(pages.map((p,i)=>[p,icons[i]]));
+ glyphs['AI assistant']='M4 4h16v12H9l-5 4zM12 6v8M8 10h8';
  glyphs['Auto analysis']='M3 20h18M5 16V9h3v7M11 16V4h3v12M17 16v-5h3v5';
  glyphs['Pie charts']='M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z';
  glyphs['SQL trials']='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM13 17l3 3 5-6';
@@ -63,10 +65,10 @@ const baseOverview=views.Overview;
 views.Overview=()=>{
  baseOverview();
  el('app').insertAdjacentHTML('afterbegin',`<section class="rb-feature hero6">
-  <div class="hero-copy"><small>RETAILBENCH 6.2 &nbsp; / &nbsp; SQL TRIALS</small>
+  <div class="hero-copy"><small>RETAILBENCH 6.3 &nbsp; / &nbsp; SQL TRIALS</small>
   <h2>Can a better score hide a worse decision?</h2>
   <p>Compare two sets of queries on 72 synthetic cases. Inspect the rows behind each gain and regression.</p>
-  <div class="actions">${btn('Open SQL trials →',"go('SQL trials')")}${btn('Analyze your data',"go('Import')")}</div></div>
+  <div class="actions">${btn('Ask AI',"go('AI assistant')")}${btn('Open SQL trials →',"go('SQL trials')")}${btn('Analyze your data',"go('Import')")}</div></div>
   <div class="hero-mini"><div class="row"><b>Demo · exact matches</b><span>Seed 791</span></div>
   ${[['A',24],['B',45]].map(([k,n])=>`<div class="hero-line"><b>${k}</b><div><i style="width:${100*n/72}%"></i></div><span>${n} / 72</span></div>`).join('')}
   <div class="hero-note">14 decisions went from right to wrong.</div></div></section>`);
