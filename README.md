@@ -4,7 +4,7 @@
 
 ## AI assistant
 
-[Open the assistant](https://retailbench.vercel.app/#ai-assistant) to ask about a table or prepare a prompt for ChatGPT. Review the preview first. The app computes the summary in the browser. It covers up to 24 columns, including column names, counts and numeric statistics, plus up to 12 leading groups when selected. Uploads start without grouping. Labels, outliers and small groups can still identify people. Avoid sensitive questions and data.
+[Open the assistant](https://retailbench.vercel.app/#ai-assistant) to ask about a table or prepare a prompt for ChatGPT. Calculate runs in the browser without any model credits. Try “total Sales by Country”, “average Price”, “missing values” or “summarize”. Local calculations use the full table. Copy prompt uses the current question or the latest question when the input is blank. Local responses are excluded from the shared history. Review the preview first. The app computes the summary in the browser. It covers up to 24 columns, including column names, counts and numeric statistics, plus up to 12 leading groups when selected. Uploads start without grouping. Labels, outliers and small groups can still identify people. Avoid sensitive questions and data.
 
 With live chat enabled, Ask GPT sends the preview, including up to two recent exchanges, to a Vercel Function and then GPT-4.1 mini via Vercel AI Gateway. The app sends no raw file or sample rows. Messages remain in page memory and clear on a data change, New chat or reload. Provider processing and retention terms apply. Confirm important results with the local analysis tools. With live chat off, Copy prompt puts the request on your clipboard. Open ChatGPT opens a blank chat for manual pasting. No prompt is put in the URL.
 

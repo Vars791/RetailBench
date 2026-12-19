@@ -68,3 +68,17 @@ const call=async(overrides={})=>{
  global.fetch=original;
  console.log('Assistant passed summary checks, request validation, mocked responses, quota and privacy tests.');
 })().catch(err=>{console.error(err);process.exitCode=1});
+(async()=>{
+ const SQL=await require('sql.js/dist/sql-wasm.js')();
+ const local=require('./web/local-chat'),s=Core.prepare(SQL,sample);
+ const ask=q=>local.answer(q,s,8,1);
+ assert.match(ask('Which Country group has the highest total Sales?'),/Canada — 36,073.6/);
+ assert.match(ask('total Sales by Country'),/Canada — 36,073.6/);
+ assert.match(ask('what is the average sales?'),/69.7775/);
+ assert.match(ask('What data quality issues should I check first?'),/blank cells/);
+ assert.match(ask('total Sales in India'),/review the summary/);
+ assert.match(ask('summarize'),/4,593/);
+ assert.match(ask('count by Country'),/Canada — 513/);
+ s.close();
+ console.log('Local assistant passed SQL-backed totals, comparisons, averages, quality and unsupported filters.');
+})().catch(err=>{console.error(err);process.exitCode=1})
