@@ -1,14 +1,12 @@
-# RetailBench 6.3 · Akula Varshith
+# RetailBench 6.4 · Akula Varshith
 
 [Live demo](https://retailbench.vercel.app) · [Analyze your data](https://retailbench.vercel.app/#import) · [Original 100-task SQL lab](https://retailbench.vercel.app/lab.html)
 
-## AI assistant
+## RetailBench AI
 
-[Open the assistant](https://retailbench.vercel.app/#ai-assistant) to ask about a table or prepare a prompt for ChatGPT. Calculate runs in the browser without any model credits. Try “total Sales by Country”, “average Price”, “missing values” or “summarize”. Local calculations use the full table. Copy prompt uses the current question or the latest question when the input is blank. Local responses are excluded from the shared history. Review the preview first. The app computes the summary in the browser. It covers up to 24 columns, including column names, counts and numeric statistics, plus up to 12 leading groups when selected. Uploads start without grouping. Labels, outliers and small groups can still identify people. Avoid sensitive questions and data.
+[Ask about the active table](https://retailbench.vercel.app/#ai-assistant). The assistant runs in your browser and has no hosted model dependency. It uses a small multinomial naive Bayes classifier for overview, quality and row-count requests. A constrained parser recognizes column names, comparisons, rankings and follow-ups. SQL results are checked against an independent calculation over the active rows. Expand **View SQL calculation** to inspect a query.
 
-With live chat enabled, Ask GPT sends the preview, including up to two recent exchanges, to a Vercel Function and then GPT-4.1 mini via Vercel AI Gateway. The app sends no raw file or sample rows. Messages remain in page memory and clear on a data change, New chat or reload. Provider processing and retention terms apply. Confirm important results with the local analysis tools. With live chat off, Copy prompt puts the request on your clipboard. Open ChatGPT opens a blank chat for manual pasting. No prompt is put in the URL.
-
-The public assistant is separate from Model arena. Configure a project budget and review access before enabling shared usage. Set RETAILBENCH_CHAT to enabled in the Vercel production environment and redeploy. The function uses Vercel OIDC, with optional server-only AI_GATEWAY_API_KEY for local development. Never place keys in client files. Limits of six questions per IP per minute and four in-flight requests are per running function instance. They do not cap aggregate spend. Remove the activation setting and redeploy to disable. A static local file server supports prompt copying only.
+Try “Which country has the highest sales?”, “By product”, “Overall”, “Top 3 Product by Sales” or “Check data quality”. Rankings show the first eight groups by default. Filters, causal analysis and open-ended conversation are outside this assistant’s scope. Use SQL studio for custom filters. Chat history is held in page memory and cleared by a new chat, a new dataset or a reload.
 
 ## Pie and donut charts
 

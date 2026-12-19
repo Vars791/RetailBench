@@ -12,7 +12,7 @@ const Auto=(()=>{
   const fields=profile.fields,metrics=fields.filter(x=>x.type==='numeric'),dates=fields.filter(x=>x.type==='date');
   const missing=Core.sum(fields.map(x=>x.missing)),percent=1-missing/(fields.length*S.rows.length);
   el('actions').innerHTML=btn('Column profile CSV','Auto.exportProfile()')+btn('Save report','Auto.report()','primary');
-  el('app').innerHTML=`<section class="inspect-head"><div class="row"><div><span class="tag">Active table</span><h2>${esc(source)}</h2></div><div class="actions">${btn('Analyze another file',"go('Import')")}${btn('Ask data',"go('Ask data')")}${btn('Ask AI',"go('AI assistant')","primary")}</div></div>
+  el('app').innerHTML=`<section class="inspect-head"><div class="row"><div><span class="tag">Active table</span><h2>${esc(source)}</h2></div><div class="actions">${btn('Analyze another file',"go('Import')")}${btn('Ask data',"go('Ask data')")}${btn('Ask AI',"go('RetailBench AI')","primary")}</div></div>
    ${S.notes?.length?'<p>'+esc(S.notes.join(' '))+'</p>':''}
    <div class="inspect-controls">
     ${picker('ins-m','Measure',metrics,selection.measure,'Row count')}

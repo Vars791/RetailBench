@@ -1,28 +1,35 @@
-.ai-layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr);align-items:start;gap:18px}
+.ai-layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(255px,1fr);gap:18px;align-items:start}
 .ai-layout section{overflow-wrap:anywhere}
-.ai-panel{border-top:3px solid var(--bar)}
-#ai-start{padding:clamp(20px,4vw,54px) 0 20px}
-#ai-start h2{font-size:clamp(24px,2.2vw,34px);line-height:1.2;letter-spacing:-1px}
-#ai-hints{display:grid;gap:8px;justify-items:start}
-#ai-hints button{text-align:left;font-weight:500}
-#ai-thread{max-height:47vh;overflow:auto;margin:16px 0;padding:8px 6px}
-#ai-thread article{white-space:pre-wrap;padding:13px 17px;border-radius:14px;margin:0 0 14px;line-height:1.6}
-#ai-thread strong{font-size:12px;color:var(--deep);display:block;margin-bottom:5px}
-.ai-user{background:var(--tint);margin-left:12%!important}
-.ai-bot{background:var(--bg);margin-right:4%!important}
-#ai-form{padding:14px;border:1px solid var(--edge);border-radius:15px;margin:8px 0 12px}
+.ai-panel{border-top:3px solid var(--bar);display:flex;flex-direction:column;min-height:505px}
+#ai-start{padding:clamp(24px,4vw,54px) 0 12px}
+#ai-start svg{height:48px;width:48px;margin-bottom:10px}
+#ai-start h2{font-size:clamp(23px,2.3vw,34px);letter-spacing:-1px;line-height:1.22}
+#ai-hints{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+#ai-hints button{text-align:left;font-size:13px;color:var(--deep);font-weight:550}
+#ai-thread{max-height:51vh;overflow:auto;padding:0 10px 0 0;margin-top:16px}
+.ai-user{white-space:pre-wrap;background:var(--tint);margin:10px 0 18px auto;width:fit-content;max-width:88%;padding:12px 16px;border-radius:15px 15px 3px 15px}
+.ai-reply{padding-bottom:18px;margin-bottom:16px;border-bottom:1px solid var(--edge)}
+.ai-reply strong{color:var(--deep);display:flex;align-items:center;font-size:14px;gap:8px}
+.ai-reply strong svg{width:28px;height:28px}
+.ai-text{white-space:pre-wrap;line-height:1.65;margin:10px 0}
+.ai-reply pre{max-height:165px;overflow:auto;font-size:12px}
+.ai-chart{background:var(--bg);padding:14px 16px;border-radius:12px;margin:14px 0}
+.ai-chart small{display:block;margin-bottom:10px;font-weight:600}
+.ai-bar{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(66px,auto);gap:12px;align-items:center;font-size:13px;margin:6px 0}
+.ai-bar b{text-align:right}
+.ai-bar .track{margin:0}
+.ai-reply summary,.ai-context summary{font-size:13px;color:var(--deep);font-weight:600}
+#ai-form{margin-top:auto;padding:14px;border:1px solid var(--edge);border-radius:15px;background:var(--bg)}
 #ai-form:focus-within{border-color:var(--deep)}
-#ai-input{background:transparent;border:none;color:var(--ink);font:inherit;padding:8px 1px;min-height:78px;resize:vertical;outline-offset:1px}
-#ai-form button[disabled],#ai-copy[disabled]{cursor:default}
-#ai-note:not(:empty){padding:12px 14px;margin-bottom:12px;border-radius:10px;background:var(--bg)}
-.ai-alt{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:14px;border-top:1px solid var(--edge);margin-top:16px;padding-top:14px}
+#ai-input{background:transparent;border:none;color:var(--ink);font:inherit;padding:4px 1px;min-height:70px;resize:vertical;outline:none}
+#ai-form button[disabled]{cursor:default}
+#ai-form small{font-size:12px}
 .ai-context h2{margin:14px 0}
 .ai-context select,.ai-context label{display:block;width:100%;margin:6px 0}
 .ai-context select{margin-bottom:12px}
-.ai-context details{padding:12px 0;border-block:1px solid var(--edge);margin:14px 0}
-.ai-context summary{color:var(--deep);font-weight:650}
-#ai-preview{max-height:320px;overflow:auto;font-size:12px;padding:12px}
+.ai-context details{padding-top:14px;border-top:1px solid var(--edge);margin-top:16px}
+.ai-context p{font-size:13px;margin-bottom:0}
 #ai-local{margin-bottom:20px}
 #ai-local>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge)}
-#ai-coverage{font-size:14px}
-@media(max-width:1000px){.ai-layout{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:1000px){.ai-layout{grid-template-columns:minmax(0,1fr);gap:0}.ai-panel{min-height:410px}}
+@media(max-width:600px){#ai-form small{display:none}#ai-form .row{justify-content:end}.ai-bar{grid-template-columns:1.6fr 1fr 1fr;gap:7px;font-size:12px}.ai-chart{padding:12px}}

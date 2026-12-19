@@ -20,7 +20,7 @@ function go(page){
  if(!S&&!['Import','SQL trials'].includes(page))return sample(page);
  if(!S)el('source').textContent=page==='Import'?'Ready for your data':'Synthetic SQL trials';
  if(current==='Import')Intake.reset();
- if(current==='AI assistant')Analyst.cancel();
+ if(current==='RetailBench AI')Analyst.cancel();
  if(current==='SQL trials')TrialUI.cancel();
  current=page;activeRun++;notice();el('app').replaceChildren();el('actions').replaceChildren();el('crumb').textContent=privateMode?'Private workspace  /  06':'Analytics studio  /  06';el('title').textContent=page;
  Studio6.active(page);window.scrollTo(0,0);
