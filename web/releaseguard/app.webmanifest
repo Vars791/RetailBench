@@ -1,0 +1,16 @@
+{
+  "name": "ReleaseGuard",
+  "short_name": "ReleaseGuard",
+  "display": "standalone",
+  "start_url": "/releaseguard",
+  "scope": "/",
+  "background_color": "#f4f6f4",
+  "theme_color": "#103b35",
+  "icons": [
+    {
+      "src": "/releaseguard/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
