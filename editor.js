@@ -1,8 +1,19 @@
 function dbWorker(){
- onmessage=async ({data:{engine,payload,query}})=>{
+ onmessage=async ({data:{engine,payload,query,base}})=>{
   try{
-   importScripts(engine);
-   const SQL=await initSqlJs();
+   // Prefer the site's WASM build to avoid asm.js stack overflow in browser workers.
+   // Retain the embedded engine for the standalone offline download.
+   let SQL;
+   if (base && typeof WebAssembly !== 'undefined') {
+     try {
+       importScripts(base+'sql-wasm.js');
+       SQL=await initSqlJs({locateFile:file=>base+file});
+     } catch { /* No hosted assets available. */ }
+   }
+   if (!SQL) {
+     importScripts(engine);
+     SQL=await initSqlJs();
+   }
    const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0));
    const raw=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    const db=new SQL.Database(new Uint8Array(raw));
@@ -31,7 +42,7 @@ function runSQL(){
    const n=data[0]?.[0],one=data.length===1&&cols.length===1&&typeof n==='number';
    finish(one?(Math.abs(n-task.answer)<=(['count','code'].includes(task.unit)?0:.010000001)?'Matches the reference value.':'Different from the reference. Check your filters and units.'):(data.length>100?'Showing the first 100 rows.':data.length+' rows. Return one numeric cell to compare.'));
  };
- w.postMessage({engine:engineURL,payload:'DATABASEBASE64',query:document.getElementById('query').value});
+ w.postMessage({engine:engineURL,base:location.protocol==='https:'?location.origin+'/lib/':null,payload:'DATABASEBASE64',query:document.getElementById('query').value});
 }
 function chooseTask(){
  const task=tasks[document.getElementById('sqlPick').selectedIndex];
